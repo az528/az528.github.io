@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>胡乐造境 · 游客漫游</title>
+<meta name="description" content="一键生成可旋转、可探索的徽派乡村三维沙盘，资源随项目提供，可本地运行。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#" aria-label="胡乐造境首页"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 29V17l7-5 8 5 8-5 7 5v12M3 31h34M8 15V9h6v6m12 0V9h6v6M17 29V19h6v10"/><path d="m5 8 6-4 6 4m6 0 6-4 6 4"/></svg><strong>胡乐造境</strong><span class="brand-en">HULE ATLAS</span></a>
+  <nav class="header-tools" aria-label="地图工具">
+    <button id="studioBtn" class="text-btn"><i data-icon="top"></i><span>模型图鉴</span></button>
+    <button id="helpBtn" class="text-btn"><i data-icon="help"></i><span>怎么玩</span></button>
+    <button id="exportBtn" class="outline-btn"><i data-icon="camera"></i><span>保存风景</span></button>
+  </nav>
+</header>
+<main>
+<aside class="sidebar" id="settings" aria-label="生成设置">
+ <section class="intro"><h1>在胡乐，<br>慢慢过一天。</h1><p>沿着老街走，亲手做一盏灯。</p></section>
+ <section class="tour-panel" aria-label="游客游览路线">
+  <label class="tour-mode-label" for="tourMode">选择游览安排</label><select id="tourMode"><option value="afternoon">午后非遗半日游</option><option value="evening">傍晚三灯慢游</option></select>
+  <div class="tour-heading"><h2 id="tourTitle">午后非遗半日游</h2><button id="tourReset" title="重新开始游览" aria-label="重新开始游览">↺</button></div>
+  <p id="tourDuration" class="tour-muted">200 分钟 · 建议排班</p>
+  <div class="tour-primary-row"><button id="tourPlay" class="tour-primary">开始游览</button><button id="tourFollow" aria-pressed="false">跟随游客</button></div>
+  <div class="tour-secondary-row"><button id="tourGo">前往本站</button><button id="tourNext">下一站 →</button><label>速度 <select id="tourSpeed"><option value="1">1×</option><option value="4" selected>4×</option><option value="12">12×</option><option value="30">30×</option></select></label></div>
+  <div id="tourStops" class="tour-stops"></div>
+  <p class="tour-note">依照方案(10)的体验顺序与时长。钟点为建议排班，步行含在各段内。</p>
+ </section>
+ <details class="world-options"><summary>调整村落与四季</summary>
+ <section class="control-section">
+   <h2>山水意境 <span>01 / STYLE</span></h2>
+   <div class="style-grid" role="group" aria-label="选择地图风格">
+    <button class="style-btn selected" data-style="0" aria-pressed="true"><span class="swatch spring"></span>青绿春山<small>SPRING</small></button>
+    <button class="style-btn" data-style="1" aria-pressed="false"><span class="swatch autumn"></span>金秋稻香<small>AUTUMN</small></button>
+    <button class="style-btn" data-style="2" aria-pressed="false"><span class="swatch rain"></span>烟雨黛瓦<small>MIST</small></button>
+    <button class="style-btn" data-style="3" aria-pressed="false"><span class="swatch night"></span>三灯夜宴<small>LANTERNS</small></button>
+    <button class="style-btn" data-style="4" aria-pressed="false"><span class="swatch ink"></span>水墨山居<small>INK</small></button>
+    <button class="style-btn" data-style="5" aria-pressed="false"><span class="swatch snow"></span>冬日初雪<small>SNOW</small></button>
+   </div>
+ </section>
+ <section class="control-section density-section">
+   <h2><label for="density">村落规模</label><output id="densityOut" for="density">适中 · 18座</output></h2>
+   <input id="density" type="range" min="10" max="26" value="18" step="2" aria-label="民居数量">
+   <div class="range-labels"><span>疏朗山居</span><span>烟火老街</span></div>
+ </section>
+ <section class="control-section seed-section">
+   <label for="seed">地图种子 <span>同一种子，重逢同一片山水</span></label>
+   <div class="seed-row"><input id="seed" maxlength="24" value="HULE-2026" spellcheck="false" autocomplete="off" aria-label="地图种子"><button id="replayBtn" title="按当前种子和风格重建" aria-label="按当前种子和风格重建"><i data-icon="replay"></i></button></div>
+ </section>
+ <button id="generateBtn" class="generate-btn"><i data-icon="shuffle"></i><span>生成新的乡村</span><kbd>R</kbd></button>
+ <p class="generate-note">每次生成，都是新的布局与意境</p>
+ </details>
+ <section class="places-section"><h2>漫游老街 <span>02 / EXPLORE</span></h2><div id="placeList" class="place-list"></div></section>
+ <footer class="sidebar-foot"><span class="status-dot"></span> 离线可玩 · 无需安装</footer>
+</aside>
+<section id="world" class="world" aria-label="可交互的三维乡村地图">
+ <canvas id="scene" tabindex="0" aria-label="3D地图。拖动旋转，滚轮缩放，右键拖动平移。键盘方向键旋转，R生成。"></canvas>
+ <div class="world-heading"><p id="mapSubtitle">HULE ATLAS · LIVING LANDSCAPE</p><h2 id="mapTitle">春山有信</h2><span id="sceneCaption">粉墙黛瓦，溪水绕村</span></div>
+ <div class="scene-stats" aria-label="当前地图数据"><span><b id="houseCount">18</b> 座民居</span><span><b id="nodeCount">8</b> 处文化节点</span><span id="styleTag">青绿春山</span></div>
+ <section id="tourExperience" class="tour-experience" aria-label="当前游客体验"><div class="tour-experience-top"><span id="tourStatus" role="status">已到达 · 可以参与体验</span><span id="tourProgress">0 / 5 段体验完成</span></div><h2 id="tourNow">入街签到与导览</h2><p id="tourDescription"></p><div id="tourChoices" hidden></div><button id="tourAction" class="tour-primary">领取游览手册</button><details class="tour-bag"><summary>我的行囊 <span id="tourBudget">0 元 · 模拟消费</span></summary><p id="tourInventory">还没有作品</p></details></section>
+ <section class="tour-timebar" aria-label="游览时间"><div><time id="tourClock">14:00</time><span id="tourRange">14:00—17:20</span></div><label for="tourScrub" class="sr-only">预览游览时间</label><input id="tourScrub" type="range" min="840" max="1040" value="840" step="1" aria-label="预览游览时间"><p>拖动预览时段 · 点击前往沿路行走</p></section>
+ <div id="pinLayer" class="pin-layer"></div>
+ <div class="view-tools" role="group" aria-label="视角与场景设置">
+  <button id="resetBtn" title="重置视角" aria-label="重置视角"><i data-icon="reset"></i></button>
+  <button id="topBtn" title="切换俯瞰" aria-label="切换俯瞰" aria-pressed="false"><i data-icon="top"></i></button>
+  <span class="tool-sep"></span>
+  <button id="dayBtn" title="切换日夜" aria-label="切换日夜" aria-pressed="false"><i data-icon="moon"></i></button>
+  <button id="rotateBtn" title="自动环绕" aria-label="自动环绕" aria-pressed="false"><i data-icon="orbit"></i></button>
+  <button id="motionBtn" title="暂停环境动态" aria-label="环境动态" aria-pressed="true"><i data-icon="motion"></i></button>
+  <button id="qualityBtn" title="精细光影" aria-label="精细光影" aria-pressed="false"><i data-icon="quality"></i></button>
+  <button id="labelsBtn" title="地点标记" aria-label="地点标记" aria-pressed="true"><i data-icon="pin"></i></button>
+  <span class="tool-sep"></span>
+  <button id="zoomInBtn" title="放大" aria-label="放大"><i data-icon="plus"></i></button>
+  <button id="zoomOutBtn" title="缩小" aria-label="缩小"><i data-icon="minus"></i></button>
+ </div>
+ <div class="compass" aria-label="北方指示"><span>N</span><svg id="compassNeedle" viewBox="0 0 48 48"><path d="m24 5 7 23-7-4-7 4Z" fill="currentColor"/><path d="m24 43-7-23 7 4 7-4Z" fill="currentColor" opacity=".2"/></svg></div>
+ <div id="inspector" class="inspector" hidden><button id="closeInspect" class="close-inspector" aria-label="关闭地点详情"><i data-icon="close"></i></button><p id="detailType"></p><h3 id="detailName"></h3><p id="detailText"></p><button id="detailFocus" class="text-btn">查看精细场景 <i data-icon="arrow"></i></button></div>
+ <div class="bottom-bar"><div class="map-legend"><span><i class="legend-dot heritage"></i>文化体验</span><span><i class="legend-dot nature"></i>山水村落</span></div><p>拖动旋转 <em>·</em> 滚轮缩放 <em>·</em> 点击探索</p></div>
+ <div class="map-disclaimer">胡乐老街概念沙盘 · 程序生成布局，非实测地图</div>
+ <button id="studioReturn" class="studio-return" hidden>← 返回乡村全景</button>
+ <div id="loading" class="loading"><div class="loader-mark"></div><p id="loadingText">正在铺开一方山水</p></div>
+ <div id="fatal" class="fatal" hidden><h2>当前浏览器无法启动3D画面</h2><p>请使用支持 WebGL 的新版 Edge 或 Chrome，并开启浏览器图形加速。</p><button onclick="location.reload()">重新尝试</button></div>
+</section>
+<button id="mobileSettings" class="mobile-settings"><i data-icon="sliders"></i>造境设置</button>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="studioDialog"><button id="studioClose" class="dialog-close" aria-label="关闭模型图鉴"><i data-icon="close"></i></button><h2>每一处，都值得细看。</h2><p class="help-intro">16类 Blender 独立模型，点击载入精细场景并环绕观赏。</p><div id="studioGrid" class="studio-grid"><button data-model="house">01 徽派民居</button><button data-model="bridge">02 石拱桥</button><button data-model="workshop">03 三灯工坊</button><button data-model="banquet">04 百家长桌宴</button><button data-model="gate">05 石雕牌坊</button><button data-model="pavilion">06 临溪茶亭</button><button data-model="tree">07 乡村乔木</button><button data-model="boat">08 乌篷木船</button><button data-model="market">09 乡野小集</button><button data-model="field">10 梯田稻穗</button><button data-model="bamboo">11 竹林</button><button data-model="person">12 老街行人</button><button data-model="lantern">13 莲花河灯</button><button data-model="sketch_courtyard">14 写生院落</button><button data-model="plaza">15 三灯民俗广场</button><button data-model="fish_lantern">16 交互小鱼灯</button></div><p class="help-foot">Blender 5.2 制作 · 嵌入式 PBR 贴图与法线 · 本地运行 · 按需载入</p></dialog>
+<dialog id="helpDialog"><button id="closeHelp" class="dialog-close" aria-label="关闭玩法说明"><i data-icon="close"></i></button><h2>一座可以把玩的老街</h2><p class="help-intro">没有任务，也不必赶路。慢慢转动这片山水。</p><dl><dt>拖动 / 单指滑动</dt><dd>旋转地图，俯仰观察细节</dd><dt>滚轮 / 双指捏合</dt><dd>拉近屋檐、鱼灯和长桌宴</dd><dt>右键拖动 / 双指拖动</dt><dd>平移画面，探索村落角落</dd><dt>点击建筑标记</dt><dd>查看文化节点，点击「靠近看看」</dd><dt>R / 空格 / Home</dt><dd>生成新村落 / 自动环绕 / 复位视角</dd></dl><p class="help-note">风格按钮：保留种子切换意境。重新生成：同时更换种子、布局与风格。种子旁的重建按钮可复现当前设置。</p><button id="startExplore" class="generate-btn">开始漫游 <i data-icon="arrow"></i></button><p class="help-foot">模型资源随项目提供。设计节点为概念展示，不代表现场已建成。</p></dialog>
+<script defer src="vendor.js"></script>
+<script defer src="model-loader.js"></script>
+<script defer src="tour-data.js"></script>
+<script defer src="visitor-sim.js"></script>
+<script defer src="app.js"></script>
+</body></html>

@@ -1,0 +1,98 @@
+{
+  "bamboo": {
+    "detailTriangles": 28490,
+    "overviewTriangles": 11318,
+    "detailBytes": 614412,
+    "overviewBytes": 399744
+  },
+  "banquet": {
+    "detailTriangles": 135646,
+    "overviewTriangles": 71239,
+    "detailBytes": 2781176,
+    "overviewBytes": 1881700
+  },
+  "boat": {
+    "detailTriangles": 30220,
+    "overviewTriangles": 9152,
+    "detailBytes": 552416,
+    "overviewBytes": 331476
+  },
+  "bridge": {
+    "detailTriangles": 108538,
+    "overviewTriangles": 83117,
+    "detailBytes": 2903432,
+    "overviewBytes": 2579888
+  },
+  "field": {
+    "detailTriangles": 27250,
+    "overviewTriangles": 20247,
+    "detailBytes": 917676,
+    "overviewBytes": 709432
+  },
+  "fish_lantern": {
+    "detailTriangles": 8880,
+    "overviewTriangles": 1320,
+    "detailBytes": 174200,
+    "overviewBytes": 97152
+  },
+  "gate": {
+    "detailTriangles": 97375,
+    "overviewTriangles": 55555,
+    "detailBytes": 2220348,
+    "overviewBytes": 1595404
+  },
+  "house": {
+    "detailTriangles": 37687,
+    "overviewTriangles": 21765,
+    "detailBytes": 1076344,
+    "overviewBytes": 794544
+  },
+  "lantern": {
+    "detailTriangles": 8540,
+    "overviewTriangles": 1670,
+    "detailBytes": 245604,
+    "overviewBytes": 162256
+  },
+  "market": {
+    "detailTriangles": 108605,
+    "overviewTriangles": 53081,
+    "detailBytes": 2181676,
+    "overviewBytes": 1445428
+  },
+  "pavilion": {
+    "detailTriangles": 94893,
+    "overviewTriangles": 55574,
+    "detailBytes": 2202412,
+    "overviewBytes": 1586472
+  },
+  "person": {
+    "detailTriangles": 20160,
+    "overviewTriangles": 4714,
+    "detailBytes": 498432,
+    "overviewBytes": 330332
+  },
+  "plaza": {
+    "detailTriangles": 42536,
+    "overviewTriangles": 32187,
+    "detailBytes": 1150764,
+    "overviewBytes": 1032464
+  },
+  "sketch_courtyard": {
+    "detailTriangles": 50523,
+    "overviewTriangles": 46082,
+    "detailBytes": 1455908,
+    "overviewBytes": 1367896
+  },
+  "tree": {
+    "detailTriangles": 26135,
+    "overviewTriangles": 3634,
+    "detailBytes": 600780,
+    "overviewBytes": 192496
+  },
+  "workshop": {
+    "detailTriangles": 104092,
+    "overviewTriangles": 62536,
+    "detailBytes": 2055212,
+    "overviewBytes": 1546428
+  }
+}
