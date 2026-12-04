@@ -75,7 +75,8 @@ function ribbon(g,points,width,y,m){const p=[],idx=[];for(let i=0;i<points.lengt
  const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
  p.push(points[i][0]-dz/len*width/2,y,points[i][1]+dx/len*width/2,points[i][0]+dz/len*width/2,y,points[i][1]-dx/len*width/2);
  if(i<points.length-1){const k=i*2;idx.push(k,k+2,k+1,k+1,k+2,k+3);}}
- const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(p,3));ge.setIndex(idx);ge.computeVertexNormals();const o=mesh(g,ge,m);o.material.side=THREE.DoubleSide;return o;
+ const uv=[];for(let i=0;i<p.length;i+=3)uv.push(p[i],p[i+2]);
+ const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(p,3));ge.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));ge.setIndex(idx);ge.computeVertexNormals();const o=mesh(g,ge,m);o.material.side=THREE.DoubleSide;return o;
 }
 function applyWind(material){
  if(material.userData.windReady)return;
@@ -90,7 +91,8 @@ function applyWind(material){
 function groundMat(color,type='grass'){
  const size=256,c=document.createElement('canvas');c.width=c.height=size;const cc=c.getContext('2d'),data=cc.createImageData(size,size),rng=mulberry(845);
  for(let i=0;i<data.data.length;i+=4){const noise=rng()*.25+.75;data.data[i]=noise*255;data.data[i+1]=noise*255;data.data[i+2]=noise*247;data.data[i+3]=255;}cc.putImageData(data,0,0);
- const texture=new THREE.CanvasTexture(c);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(8,8);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=8;
+ if(type==='stone'){cc.fillStyle='#777f72';cc.fillRect(0,0,size,size);for(let row=0;row<4;row++)for(let col=-1;col<4;col++){const x=col*85+(row%2)*42,y=row*64;cc.fillStyle=['#bab7a5','#a6aa9a','#b1b0a0','#c0bba9'][(row+col+8)%4];cc.fillRect(x+2,y+2,81,60);}}
+ const texture=new THREE.CanvasTexture(c);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(type==='stone'?.38:8,type==='stone'?.38:8);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=2;
  return new THREE.MeshStandardMaterial({color,map:texture,roughness:.98,bumpMap:texture,bumpScale:.035});
 }
 function waterShader(material){
@@ -127,14 +129,14 @@ function buildTerrain(rng,p){
   const shape=new THREE.Shape();const pts=zs.map(z=>[riverX(z)+side*halfAt(z),z]);
   shape.moveTo(...pts[0]);for(const a of pts.slice(1))shape.lineTo(...a);
   const edge=side*27.83;shape.lineTo(edge,23.7);shape.lineTo(edge,-23.7);shape.closePath();
-  slab(root,shape,.22,.12,grass);
+  const ground=slab(root,shape,.22,.12,grass),a=ground.geometry.attributes.position,uv=new Float32Array(a.count*2);for(let i=0;i<a.count;i++){uv[i*2]=(a.getX(i)+28)/56;uv[i*2+1]=(a.getZ(i)+24)/48;}ground.geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));
   // Low dressed stone quay with interrupted reeds, seams and flagstones.
   for(let i=0;i<zs.length-1;i++){
    const z=(zs[i]+zs[i+1])/2,x=riverX(z)+side*(halfAt(z)+.12),a=riverX(zs[i+1])-riverX(zs[i])+side*(halfAt(zs[i+1])-halfAt(zs[i])),length=Math.hypot(a,zs[i+1]-zs[i]);
    const m=box(root,.32,.4,length+.04,x,-.04,z,stone);m.rotation.y=Math.atan2(a,zs[i+1]-zs[i]);
    if(i%4===0){const stoneCap=box(root,.48,.08,length+.06,x,.18,z,mat(new THREE.Color(p.stone).multiplyScalar(1.12)));stoneCap.rotation.y=m.rotation.y;}
   }
-  const path=zs.map(z=>[riverX(z)+side*(halfAt(z)+1.45),z]);ribbon(root,path,1.85,.145,mat(new THREE.Color(p.stone).lerp(new THREE.Color(p.wall),.2)));
+  const path=zs.map(z=>[riverX(z)+side*(halfAt(z)+1.45),z]);ribbon(root,path,1.85,.145,stone);
   for(let i=1;i<zs.length-1;i++){
    const z=zs[i],x=riverX(z)+side*(halfAt(z)+1.45);
    for(let k=-1;k<=1;k++){
@@ -156,7 +158,7 @@ function buildTerrain(rng,p){
   if(Math.abs(x-riverX(z))<halfAt(z)+.8)continue;
   const r=.08+rng()*.18,m=sphere(root,r,x,.13+r*.25,z,stone,5);m.scale.set(1.5,.5,1);
  }
- riverPath={riverX,half,halfAt,zs};return riverPath;
+ riverPath={riverX,half,halfAt,zs,surfaceMaterials:[grass]};return riverPath;
 }
 function atmosphere(rng,p){
  // Sparse drifting weather is separate from static geometry.
@@ -215,6 +217,15 @@ function createPlaces(rng,p,land){
 }
 function addVillageComposition(rng,p,land){
  const plaster=mat('#d6d4bf'),slate=mat('#526765'),stone=mat('#b4ad97'),wood=mat('#7a6245'),leaf=mat('#74895d');
+ // Productive plots are beyond the resident side lanes; the public walk remains open.
+ for(const side of [-1,1])for(const z of [-9,5,12])addModel('vegetable_plot',side*26,z,Math.PI/2,1,rng,p);
+ const gardenBlocks=[...siteObstacles,...houseObstacles];let dryingYards=0;
+ for(const [x,z] of [[-15.5,22],[15.5,22],[-16.8,10],[16.8,10]]){
+  const footprint=new THREE.Box3(new THREE.Vector3(x-1.95,.13,z-1.65),new THREE.Vector3(x+1.95,1.1,z+1.65));
+  if(gardenBlocks.some(r=>r.bounds.intersectsBox(footprint)))continue;
+  addModel('drying_yard',x,z,0,1,rng,p);dryingYards++;
+ }
+ document.body.dataset.groundProps=JSON.stringify({vegetablePlots:6,dryingYards,placement:'outside-public-paths'});
  // Low wall segments connect the building clusters without closing the street.
  for(const side of [-1,1])for(const z of [-12,0,12]){
   const x=side*17.1;box(root,.27,.72,2.3,x,.51,z,plaster);box(root,.4,.1,2.45,x,.9,z,slate);
@@ -355,6 +366,7 @@ async function generate(mode='new'){
    const home=addModel('house',x,z,0,scale,rng,p);houseObstacles.push({id:'house',bounds:new THREE.Box3().setFromObject(home)});spots.push([x,z]);
   }
   scatterLandscape(rng,p,land,spots);addLife(rng,p,land);
+  window.HuleGround.build(THREE,land,places,houseObstacles,p);
   const compiled=batchStatic(root);compiledWorld=compiled;world.add(compiled);root=null;
   nightLights=places.filter(p=>p.id!=='bridge').map(p=>{const l=new THREE.PointLight('#ffb04f',0,8,1.7);l.position.copy(p.position).setY(2.1);world.add(l);return l;});
   atmosphere(rng,p);
@@ -369,7 +381,7 @@ async function generate(mode='new'){
   document.body.dataset.worldTriangles=String(triangles);renderer.shadowMap.needsUpdate=true;invalidate();
   renderScene();
   $('#loading').classList.add('gone');
- }catch(e){console.error('地图生成失败',e);$('#loading').classList.add('gone');$('#fatal').hidden=false;}
+ }catch(e){showLoadError('村落场景生成失败','请重新尝试。若问题持续，请按 F12 打开控制台，截取第一条红色报错。',e);}
  finally{busy=false;$('#generateBtn').disabled=false;$$('.style-btn').forEach(b=>b.disabled=false);$('#density').disabled=false;invalidate();}
 }
 function resetCamera(instant=false){
@@ -546,14 +558,34 @@ function frameStudio(){
  updateCamera(.016);renderScene();document.body.dataset.studioGoal=String(cam.spanGoal);document.body.dataset.modelSize=JSON.stringify(size.toArray());
 }
 function leaveStudio(){if(modelStudio){scene.remove(modelStudio);modelStudio=null;}studioMixer=null;if(studioWorld)studioWorld.visible=true;studioWorld=null;viewport.classList.remove('studio-view');$('#studioReturn').hidden=true;delete document.body.dataset.inspectedModel;updateUI();resetCamera();renderer.shadowMap.needsUpdate=true;invalidate();}
- const MODEL_NAMES={house:'徽派民居',bridge:'石拱桥',workshop:'三灯工坊',banquet:'百家长桌宴',gate:'石雕牌坊',pavilion:'临溪茶亭',tree:'乡村乔木',boat:'乌篷木船',market:'乡野小集',field:'梯田稻穗',bamboo:'竹林',person:'老街行人',lantern:'莲花河灯',sketch_courtyard:'写生院落',plaza:'三灯民俗广场',fish_lantern:'交互小鱼灯'};
+ const MODEL_NAMES={house:'徽派民居',bridge:'石拱桥',workshop:'三灯工坊',banquet:'百家长桌宴',gate:'石雕牌坊',pavilion:'临溪茶亭',tree:'乡村乔木',boat:'乌篷木船',market:'乡野小集',field:'梯田稻穗',bamboo:'竹林',person:'老街行人',lantern:'莲花河灯',sketch_courtyard:'写生院落',plaza:'三灯民俗广场',fish_lantern:'交互小鱼灯',vegetable_plot:'居民菜畦',drying_yard:'竹匾晒场'};
+function showLoadError(title, message, error) {
+ console.error(title, error);
+ $('#fatal h2').textContent=title;
+ $('#fatal p').textContent=message;
+ $('#fatal').hidden=false;
+ $('#loading').classList.add('gone');
+}
 async function init(){
+ $('#loadingText').textContent='正在启动 3D 画面';
  try{
   renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:false,powerPreference:'high-performance'});
- }catch(e){$('#fatal').hidden=false;$('#loading').classList.add('gone');return;}
+ }catch(e){
+  showLoadError('当前浏览器无法启动 3D 画面','请在新版 Edge 或 Chrome 中开启图形加速，重启浏览器后再试。',e);
+  return;
+ }
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.shadowMap.enabled=false;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.info.autoReset=false;
  scene=new THREE.Scene();camera=new THREE.OrthographicCamera(-40,40,30,-30,.1,220);
- const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new THREE.RoomEnvironment(),.04).texture;pmrem.dispose();
+ try {
+  const pmrem=new THREE.PMREMGenerator(renderer);
+  try {
+   scene.environment=pmrem.fromScene(new THREE.RoomEnvironment(),.04).texture;
+  } finally {
+   pmrem.dispose();
+  }
+ } catch(e) {
+  console.warn('环境光贴图未生成，使用场景灯光',e);
+ }
  hemi=new THREE.HemisphereLight('#eaf3df','#a7ad94',2);scene.add(hemi);
  sun=new THREE.DirectionalLight('#fff0cf',3.1);sun.position.set(-22,38,16);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-30;sun.shadow.camera.right=30;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;sun.shadow.camera.near=1;sun.shadow.camera.far=90;sun.shadow.normalBias=.035;sun.shadow.bias=-.00025;sun.shadow.radius=3;scene.add(sun);
  fill=new THREE.DirectionalLight('#b7d9d0',.7);fill.position.set(15,12,-20);scene.add(fill);
@@ -562,9 +594,16 @@ async function init(){
 const sh=new THREE.Mesh(new THREE.PlaneGeometry(66,56),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=-1.13;scene.add(sh);
  setPressed('#qualityBtn',false);
  window.HuleAtlas={state:null,regenerate:()=>generate('replay'),getDiagnostics:()=>({drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,materials:materialCache.size,models:Object.keys(window.VillageModels),version:2})};
- try{await window.loadBlenderAssets();}catch(e){console.error('Blender模型载入失败',e);$('#fatal').hidden=false;$('#loading').classList.add('gone');return;}
+ try {
+  await window.loadBlenderAssets();
+ } catch(e) {
+  showLoadError('村落模型未能载入',e.modelName
+   ? '加载未完成：' + (MODEL_NAMES[e.modelName] || e.modelName) + '。请检查网络，再点「重新尝试」。'
+   : '模型脚本未能启动，请按 Ctrl + F5 后重试。',e);
+  return;
+ }
  visitorSim=window.createVisitorSimulation({toast,invalidate,exportPNG,arrive:detailAtDestination,closeSettings:()=>{if(innerWidth<761){$('#settings').classList.remove('open');$('#mobileSettings').setAttribute('aria-expanded','false');}},follow:(position)=>{cam.targetGoal.copy(position).add(new THREE.Vector3(2.5,.6,-1.5));cam.spanGoal=22;},setTime:minutes=>{const warm=THREE.MathUtils.clamp((minutes-960)/240,0,1);sun.color.set(warm>.65?'#f4c690':'#fff2d4');sun.position.set(-24+warm*35,34-warm*13,18);if(minutes>=1110&&nightOverride!==true){nightOverride=true;updateTheme();}else if(minutes<1080&&nightOverride===true){nightOverride=false;updateTheme();}}});
- bindControls();resetCamera(true);resize();updateCamera(.016);perfStart=performance.now();generate('initial');
+ bindControls();resetCamera(true);resize();updateCamera(.016);perfStart=performance.now();await generate('initial');
 }
-init();
+init().catch(e=>showLoadError('村落启动失败','请重新尝试。若问题持续，请按 F12 打开控制台，截取第一条红色报错。',e));
 })();

@@ -94,5 +94,17 @@
     "overviewTriangles": 62536,
     "detailBytes": 2055212,
     "overviewBytes": 1546428
+  },
+  "drying_yard": {
+    "detailTriangles": 8768,
+    "overviewTriangles": 6256,
+    "detailBytes": 529992,
+    "overviewBytes": 480948
+  },
+  "vegetable_plot": {
+    "detailTriangles": 4792,
+    "overviewTriangles": 1972,
+    "detailBytes": 330596,
+    "overviewBytes": 270408
   }
 }
